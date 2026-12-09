@@ -183,9 +183,8 @@ table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums}
     <div class="sl" style="min-width:240px"><div class="lab">Tỷ lệ đáp ứng (%) <b id="tLab"></b></div>
       <div class="dual" id="tDual"><div class="track"></div><div class="fill"></div><input type="range" id="t0"><input type="range" id="t1"></div></div>
     <div class="thr">
-      <div class="sl"><div class="lab">Ngưỡng tiệm cận <b id="h1Lab"></b></div><input class="single" type="range" id="h1" min="60" max="100" step="1"></div>
-      <div class="sl"><div class="lab">Ngưỡng đạt chuẩn <b id="h2Lab"></b></div><input class="single" type="range" id="h2" min="80" max="120" step="1"></div>
-      <div class="sl"><div class="lab">Ngưỡng vượt chuẩn <b id="h3Lab"></b></div><input class="single" type="range" id="h3" min="100" max="140" step="1"></div>
+      <div class="sl" style="min-width:170px"><div class="lab">Đạt chuẩn từ <b id="h1Lab"></b></div><input class="single" type="range" id="h1" min="50" max="100" step="1"></div>
+      <div class="sl" style="min-width:170px"><div class="lab">Vượt chuẩn từ <b id="h2Lab"></b></div><input class="single" type="range" id="h2" min="80" max="130" step="1"></div>
     </div>
   </div>
   <div class="chips" id="chips"></div>
@@ -246,8 +245,8 @@ const C = {blue:'#257de0', good:'#0aac23', warn:'#fbb315', serious:'#f18a59', cr
 const FONT = '"Be Vietnam Pro", Mulish, "Segoe UI", Arial, sans-serif';
 const ST = ['Hoàn thành','Đang thực hiện','Quá hạn'];
 const ST_COL = {'Hoàn thành':C.good,'Đang thực hiện':C.warn,'Quá hạn':C.crit};
-const XL = ['Dưới chuẩn','Tiệm cận chuẩn','Đạt chuẩn','Vượt chuẩn'];
-const XL_COL = [C.crit, C.warn, C.good, C.blue];
+const XL = ['Dưới chuẩn','Đạt chuẩn','Vượt chuẩn'];
+const XL_COL = [C.crit, C.good, C.blue];
 const NHOM = {CH:'Cốt lõi', BT:'Bổ trợ', CM:'Chuyên môn', QL:'Quản lý'};
 const NHOM_COL = ['#257de0','#f47230','#00b894','#f2a600','#ee7fac','#6a4ce2'];
 const MIN_N = 5;
@@ -345,9 +344,9 @@ const FILTERS = [
   {key:'xl', label:'Xếp loại', get:r=>r.tl==null?'Chưa chốt':XL[xepLoai(r.tl)]},
 ];
 const F = {}; FILTERS.forEach(f=>F[f.key]=new Set());
-const SL = {d0:0,d1:0,dMin:0,dMax:0, t0:0,t1:200,tMin:0,tMax:200, h1:90,h2:100,h3:110, ref:0};
+const SL = {d0:0,d1:0,dMin:0,dMax:0, t0:0,t1:200,tMin:0,tMax:200, h1:80,h2:100, ref:0};
 
-function xepLoai(tl){ if(tl==null) return null; return tl<SL.h1?0: tl<SL.h2?1: tl<SL.h3?2:3; }
+function xepLoai(tl){ if(tl==null) return null; return tl<SL.h1?0: tl<SL.h2?1:2; }
 
 function passRec(r, skip){
   for(const f of FILTERS){ if(f.crit||f.key===skip) continue; const s=F[f.key]; if(s.size && !s.has(f.get(r))) return false; }
@@ -364,7 +363,7 @@ function aggregate(recs, keyFn){
     const o={key:k,n:arr.length, done:arr.filter(r=>r.tt==='Hoàn thành').length, doing:arr.filter(r=>r.tt==='Đang thực hiện').length,
       over:arr.filter(r=>r.tt==='Quá hạn').length, pending:arr.filter(r=>!r.chot).length,
       late:arr.filter(r=>r.treHan>0).length, ns:sc.length, avg:mean(tls), sd:std(tls),
-      duoi:sc.filter(r=>xepLoai(r.tl)===0).length, dat:sc.filter(r=>xepLoai(r.tl)>=2).length, vuot:sc.filter(r=>xepLoai(r.tl)===3).length};
+      duoi:sc.filter(r=>xepLoai(r.tl)===0).length, dat:sc.filter(r=>xepLoai(r.tl)>=1).length, vuot:sc.filter(r=>xepLoai(r.tl)===2).length};
     o.pct=o.n?o.done/o.n*100:null; o.pctDuoi=o.ns?o.duoi/o.ns*100:null; o.pctDat=o.ns?o.dat/o.ns*100:null;
     out.push(o);
   }
@@ -382,8 +381,8 @@ function buildCtx(){
   { const t=R.filter(r=>r.treHan>0).map(r=>r.treHan); x.treTB=mean(t); x.treMax=t.length?Math.max(...t):0; x.sapHan=R.filter(r=>r.conHan!=null&&r.conHan<=7).length; }
   x.pct = x.n? x.done/x.n*100 : null;
   x.avg = mean(S_.map(r=>r.tl)); x.sd=std(S_.map(r=>r.tl));
-  x.xl=[0,0,0,0]; S_.forEach(r=>x.xl[xepLoai(r.tl)]++);
-  x.pctDat = S_.length? (x.xl[2]+x.xl[3])/S_.length*100 : null;
+  x.xl=[0,0,0]; S_.forEach(r=>x.xl[xepLoai(r.tl)]++);
+  x.pctDat = S_.length? (x.xl[1]+x.xl[2])/S_.length*100 : null;
   x.pctDuoi = S_.length? x.xl[0]/S_.length*100 : null;
   x.byCty=aggregate(R,r=>r.cty); x.byKhoi=aggregate(R,r=>r.khoi); x.byPb=aggregate(R,r=>r.pb); x.byQL=aggregate(R,r=>r.ql); x.byMau=aggregate(R,r=>r.mau);
   return x;
@@ -477,7 +476,7 @@ function filterSummary(){
   for(const f of FILTERS) if(F[f.key].size) parts.push(`${f.label}: ${[...F[f.key]].map(v=>dispOf(f.key,v)).join(', ')}`);
   if(SL.d0>SL.dMin||SL.d1<SL.dMax) parts.push(`Ngày tạo: ${fmtD(fromKey(SL.d0))} – ${fmtD(fromKey(SL.d1))}`);
   if(SL.t0>SL.tMin||SL.t1<SL.tMax) parts.push(`Tỷ lệ đáp ứng: ${SL.t0}–${SL.t1}%`);
-  parts.push(`Ngưỡng xếp loại: ${SL.h1}/${SL.h2}/${SL.h3}%`, `Ngày dữ liệu: ${fmtD(fromKey(SL.ref))}`);
+  parts.push(`Xếp loại: dưới chuẩn < ${SL.h1}%, vượt chuẩn ≥ ${SL.h2}%`, `Ngày dữ liệu: ${fmtD(fromKey(SL.ref))}`);
   return parts;
 }
 
@@ -498,22 +497,21 @@ function setupSliders(){
     const h=()=>{ let x=+A.value,y=+B.value; if(x>y){ if(document.activeElement===A) x=y; else y=x; } SL[ka]=x; SL[kb]=y; syncSliders(); scheduleUpdate(); };
     A.oninput=h; B.oninput=h; };
   onDual('d0','d1','d0','d1'); onDual('t0','t1','t0','t1');
-  for(const h of ['h1','h2','h3']) document.getElementById(h).oninput=e=>{
-    SL[h]=+e.target.value; if(SL.h1>=SL.h2) { if(h==='h1') SL.h1=SL.h2-1; else SL.h2=SL.h1+1; }
-    if(SL.h2>=SL.h3){ if(h==='h3') SL.h3=SL.h2+1; else SL.h3=SL.h2+1; } syncSliders(); scheduleUpdate(); };
+  for(const h of ['h1','h2']) document.getElementById(h).oninput=e=>{
+    SL[h]=+e.target.value; if(SL.h1>=SL.h2) { if(h==='h1') SL.h1=SL.h2-1; else SL.h2=SL.h1+1; } syncSliders(); scheduleUpdate(); };
 }
 function syncSliders(){
   const set=(id,v)=>document.getElementById(id).value=v;
-  set('d0',SL.d0); set('d1',SL.d1); set('t0',SL.t0); set('t1',SL.t1); set('h1',SL.h1); set('h2',SL.h2); set('h3',SL.h3);
+  set('d0',SL.d0); set('d1',SL.d1); set('t0',SL.t0); set('t1',SL.t1); set('h1',SL.h1); set('h2',SL.h2);
   document.getElementById('dLab').textContent=`${fmtD(fromKey(SL.d0))} – ${fmtD(fromKey(SL.d1))}`;
   document.getElementById('tLab').textContent=(SL.t0<=SL.tMin&&SL.t1>=SL.tMax)?'Tất cả':`${SL.t0}% – ${SL.t1}%`;
-  document.getElementById('h1Lab').textContent=SL.h1+'%'; document.getElementById('h2Lab').textContent=SL.h2+'%'; document.getElementById('h3Lab').textContent=SL.h3+'%';
+  document.getElementById('h1Lab').textContent=SL.h1+'%'; document.getElementById('h2Lab').textContent=SL.h2+'%';
   for(const [w,a,b,mn,mx] of [['dDual',SL.d0,SL.d1,SL.dMin,SL.dMax],['tDual',SL.t0,SL.t1,SL.tMin,SL.tMax]]){
     const f=document.querySelector('#'+w+' .fill'), span=(mx-mn)||1; f.style.left=((a-mn)/span*100)+'%'; f.style.width=((b-a)/span*100)+'%';
   }
 }
 let _ut; function scheduleUpdate(){ clearTimeout(_ut); _ut=setTimeout(update,60); }
-function resetAll(){ FILTERS.forEach(f=>F[f.key].clear()); SL.d0=SL.dMin; SL.d1=SL.dMax; SL.t0=SL.tMin; SL.t1=SL.tMax; SL.h1=90; SL.h2=100; SL.h3=110; SL.ref=DATA.refKey!=null?DATA.refKey:SL.dMax; syncSliders(); update(); }
+function resetAll(){ FILTERS.forEach(f=>F[f.key].clear()); SL.d0=SL.dMin; SL.d1=SL.dMax; SL.t0=SL.tMin; SL.t1=SL.tMax; SL.h1=80; SL.h2=100; SL.ref=DATA.refKey!=null?DATA.refKey:SL.dMax; syncSliders(); update(); }
 
 /* ====================== KPI ====================== */
 function renderKPIs(){
@@ -523,8 +521,8 @@ function renderKPIs(){
     {l:'Tổng số phiếu', v:n0(x.n), s:`${n0(new Set(x.R.map(r=>r.cty)).size)} công ty · ${n0(new Set(x.R.map(r=>r.khoi)).size)} khối · ${n0(new Set(x.R.map(r=>r.pb)).size)} phòng ban`, dot:C.blue},
     {l:'% Hoàn thành (đã chốt)', v:p1(x.pct), s:`${n0(x.done)} / ${n0(x.n)} phiếu`, dot:C.good, b: x.pct==null?'': x.pct>=90?badge('green','Tốt'): x.pct>=70?badge('amber','Cần đẩy nhanh'):badge('red','Chậm')},
     {l:'Phiếu quá hạn', v:n0(x.late), s:x.late?`So với Hạn đánh giá từng phiếu: trễ TB ${n1(x.treTB)} ngày, lâu nhất ${n0(x.treMax)} ngày · ${n0(x.sapHan)} phiếu sắp đến hạn (≤ 7 ngày)`:`${n0(x.sapHan)} phiếu sắp đến hạn (≤ 7 ngày)`, dot:C.crit, b: x.late>0?badge('red','Cần đôn đốc'):badge('green','Không có')},
-    {l:'Tỷ lệ đáp ứng bình quân', v:p1(x.avg), s:`Điểm đạt / điểm chuẩn · ${n0(x.S.length)} phiếu có điểm`, dot:C.blue, b: x.avg==null?'': x.avg>=SL.h2?badge('green','Đạt chuẩn'):badge('amber','Dưới chuẩn')},
-    {l:`% Đạt chuẩn trở lên (≥${SL.h2}%)`, v:p1(x.pctDat), s:`${n0(x.xl[2]+x.xl[3])} người, trong đó ${n0(x.xl[3])} vượt chuẩn`, dot:C.good},
+    {l:'Tỷ lệ đáp ứng bình quân', v:p1(x.avg), s:`Điểm đạt / điểm chuẩn · ${n0(x.S.length)} phiếu có điểm`, dot:C.blue, b: x.avg==null?'': x.avg>=SL.h1?badge('green','Đạt chuẩn'):badge('red','Dưới chuẩn')},
+    {l:`% Đạt chuẩn trở lên (≥${SL.h1}%)`, v:p1(x.pctDat), s:`${n0(x.xl[1]+x.xl[2])} người, trong đó ${n0(x.xl[2])} vượt chuẩn (≥${SL.h2}%)`, dot:C.good},
     {l:`Nhân sự dưới chuẩn (<${SL.h1}%)`, v:n0(x.xl[0]), s:`${p1(x.pctDuoi)} số phiếu có điểm`, dot:C.crit, b: x.xl[0]>0?badge('red','Cần hỗ trợ'):badge('green','Không có')},
   ];
   document.getElementById('kpis').innerHTML=k.map(o=>`<div class="kpi"><div class="k-l"><span class="dot" style="background:${o.dot}"></span>${o.l}</div><div class="k-v">${o.v}</div><div class="k-s">${o.s}</div>${o.b||''}</div>`).join('');
@@ -549,16 +547,16 @@ function genInsights(){
     I.push({tab:'t2',lvl:'green',p:40,t:`<b>${esc(khs[0].key)}</b> dẫn đầu tiến độ (${p1(khs[0].pct)}); <b>${esc(w.key)}</b> chậm nhất (${p1(w.pct)}, ${n0(w.pending)} phiếu chưa chốt).`}); }
   // --- Kết quả
   if(x.S.length){
-    I.push({tab:'t3',lvl:x.avg>=SL.h2?'green':'amber',p:80,t:`Tỷ lệ đáp ứng bình quân <b>${p1(x.avg)}</b> so với điểm chuẩn vị trí; <b>${p1(x.pctDat)}</b> nhân sự đạt chuẩn trở lên, <b>${n0(x.xl[0])}</b> người (${p1(x.pctDuoi)}) dưới ${SL.h1}%.`});
+    I.push({tab:'t3',lvl:x.avg>=SL.h1?'green':'amber',p:80,t:`Tỷ lệ đáp ứng bình quân <b>${p1(x.avg)}</b> so với điểm chuẩn vị trí; <b>${p1(x.pctDat)}</b> nhân sự đạt chuẩn trở lên, <b>${n0(x.xl[0])}</b> người (${p1(x.pctDuoi)}) dưới ${SL.h1}%.`});
     const kd=x.byKhoi.filter(o=>o.ns>=MIN_N).sort((a,b)=>b.pctDuoi-a.pctDuoi);
     if(kd.length && kd[0].duoi>0){ const k=kd[0], ratio=x.pctDuoi? k.pctDuoi/x.pctDuoi : null;
       I.push({tab:'t3',lvl:'red',p:88,t:`<b>${esc(k.key)}</b> có tỷ lệ dưới chuẩn cao nhất: <b>${p1(k.pctDuoi)}</b> (${n0(k.duoi)}/${n0(k.ns)} người)${ratio&&ratio>1.05?`, gấp <b>${n1(ratio)} lần</b> bình quân`:''}.`}); }
     const ks=x.byKhoi.filter(o=>o.ns>=MIN_N&&o.sd!=null).sort((a,b)=>b.sd-a.sd);
     if(ks.length>=2) I.push({tab:'t3',lvl:'amber',p:62,t:`Điểm ở <b>${esc(ks[0].key)}</b> phân tán nhất (độ lệch chuẩn <b>${n1(ks[0].sd)}</b> điểm %, so với ${n1(ks[ks.length-1].sd)} ở ${esc(ks[ks.length-1].key)}). Cần rà soát tính nhất quán khi chấm.`});
-    if(x.xl[3]>0){ const mv=x.byMau.filter(o=>o.ns>=3).sort((a,b)=>(b.vuot/b.ns)-(a.vuot/a.ns))[0];
-      I.push({tab:'t3',lvl:'blue',p:72,t:`<b>${n0(x.xl[3])} phiếu</b> đạt từ ${SL.h3}% điểm chuẩn trở lên.${mv&&mv.vuot?` Tập trung nhất ở mẫu <b>${esc(mv.key)}</b> (${n0(mv.vuot)}/${n0(mv.ns)} phiếu).`:''} Đề xuất kiểm tra lại điểm chuẩn của mẫu hoặc ghi nhận nhân tài.`}); }
+    if(x.xl[2]>0){ const mv=x.byMau.filter(o=>o.ns>=3).sort((a,b)=>(b.vuot/b.ns)-(a.vuot/a.ns))[0];
+      I.push({tab:'t3',lvl:'blue',p:72,t:`<b>${n0(x.xl[2])} nhân sự vượt chuẩn</b> (≥ ${SL.h2}% điểm chuẩn).${mv&&mv.vuot?` Tỷ lệ cao nhất ở mẫu <b>${esc(mv.key)}</b> (${n0(mv.vuot)}/${n0(mv.ns)} phiếu).`:''} Đề xuất ghi nhận nhân tài; mẫu nào có quá nhiều phiếu vượt chuẩn thì nên rà soát lại điểm chuẩn.`}); }
     const cs=x.byCty.filter(o=>o.ns>=MIN_N).sort((a,b)=>a.avg-b.avg);
-    if(cs.length>=2) I.push({tab:'t3',lvl:cs[0].avg<SL.h2?'amber':'green',p:58,t:`Theo công ty, tỷ lệ đáp ứng thấp nhất ở <b>${cs[0].key}</b> (${p1(cs[0].avg)}), cao nhất ở <b>${cs[cs.length-1].key}</b> (${p1(cs[cs.length-1].avg)}).`});
+    if(cs.length>=2) I.push({tab:'t3',lvl:cs[0].avg<SL.h1?'amber':'green',p:58,t:`Theo công ty, tỷ lệ đáp ứng thấp nhất ở <b>${cs[0].key}</b> (${p1(cs[0].avg)}), cao nhất ở <b>${cs[cs.length-1].key}</b> (${p1(cs[cs.length-1].avg)}).`});
   } else I.push({tab:'t3',lvl:'amber',p:55,t:'Chưa có phiếu nào được chốt điểm trong phạm vi lọc.'});
   // --- Khung năng lực
   if(x.C.length){
@@ -578,7 +576,7 @@ function genInsights(){
   if(qls.length){ const t3=qls.slice(0,3); rec.push({lvl:'red',t:`<span class="tag">Đôn đốc:</span>Yêu cầu ${t3.map(o=>`<b>${esc(o.key)}</b> (${n0(o.pending)})`).join(', ')} hoàn tất ${n0(t3.reduce((s,o)=>s+o.pending,0))} phiếu chưa chốt trong tuần này; ${n0(x.over)} phiếu quá hạn cần gia hạn hoặc chốt ngay.`}); }
   const kd=x.byKhoi.filter(o=>o.ns>=MIN_N&&o.duoi>0).sort((a,b)=>b.pctDuoi-a.pctDuoi);
   if(kd.length) rec.push({lvl:'amber',t:`<span class="tag">Phát triển:</span>Lập kế hoạch đào tạo, kèm cặp cho <b>${n0(x.xl[0])}</b> nhân sự dưới chuẩn, ưu tiên <b>${esc(kd[0].key)}</b>${kd[1]?` và <b>${esc(kd[1].key)}</b>`:''}. Xem danh sách ở tab 3.`});
-  if(x.xl[3]>0) rec.push({lvl:'blue',t:`<span class="tag">Hiệu chỉnh:</span>Rà soát điểm chuẩn các mẫu có nhiều phiếu ≥${SL.h3}% (${n0(x.xl[3])} phiếu) và hiệu chuẩn cách chấm giữa các khối có độ phân tán cao, trước khi dùng kết quả cho lương thưởng, quy hoạch.`});
+  if(x.xl[2]>0) rec.push({lvl:'blue',t:`<span class="tag">Hiệu chỉnh:</span>Ghi nhận ${n0(x.xl[2])} nhân sự vượt chuẩn (≥${SL.h2}%), rà soát điểm chuẩn các mẫu có tỷ lệ vượt chuẩn cao và hiệu chuẩn cách chấm giữa các khối có độ phân tán cao, trước khi dùng kết quả cho lương thưởng, quy hoạch.`});
   const dqQ=DATA.dq.find(d=>d.id==='qltt');
   if(rec.length<3 && dqQ && dqQ.n) rec.push({lvl:'amber',t:`<span class="tag">Dữ liệu:</span>Bổ sung người chấm cho ${n0(dqQ.n)} phiếu thiếu thông tin Quản lý trực tiếp đánh giá.`});
   return {I,rec:rec.slice(0,3)};
@@ -667,20 +665,20 @@ const CHARTS = [
     return {tooltip:{trigger:'item',formatter:p=>{const o=a[p.dataIndex]; return `<b>${esc(o.k)}</b> · ${n0(o.n)} phiếu<br>Cao nhất: ${p1(o.b[4])}<br>Tứ phân vị trên: ${p1(o.b[3])}<br>Trung vị: <b>${p1(o.b[2])}</b><br>Tứ phân vị dưới: ${p1(o.b[1])}<br>Thấp nhất: ${p1(o.b[0])}`;}},
       grid:{left:8,right:70,top:20,bottom:8,containLabel:true},xAxis:axC(a.map(o=>o.k),{axisLabel:{color:C.text2,fontSize:11,interval:0,rotate:a.length>6?25:0}}),yAxis:axV({scale:true,axisLabel:{formatter:'{value}%',color:C.text2,fontSize:11}}),
       series:[{type:'boxplot',boxWidth:[8,28],itemStyle:{color:'rgba(37,125,224,.18)',borderColor:C.blue,borderWidth:1.5},data:a.map(o=>o.b),
-        markLine:{symbol:'none',silent:true,lineStyle:{color:C.text,width:1,type:'solid'},label:{formatter:`Chuẩn ${SL.h2}%`,color:C.text,fontSize:11},data:[{yAxis:SL.h2}]}}]}; }},
+        markLine:{symbol:'none',silent:true,lineStyle:{color:C.text,width:1,type:'solid'},label:{formatter:'Điểm chuẩn 100%',color:C.text,fontSize:11},data:[{yAxis:100}]}}]}; }},
  {id:'c10', tab:'t3', no:9, size:'h460', q:'Công ty thành viên nào mạnh, yếu so với điểm chuẩn? (chấm xám: dưới 5 phiếu có điểm, không dùng để kết luận)', click:p=>toggleFilter('cty',p.name),
   title:x=>{ const a=x.byCty.filter(o=>o.ns>=MIN_N).sort((a,b)=>b.avg-a.avg); return a.length?`${a[0].key} dẫn đầu (${p1(a[0].avg)}), ${a[a.length-1].key} thấp nhất (${p1(a[a.length-1].avg)})`:'Tỷ lệ đáp ứng theo công ty'; },
   opt:x=>{ const a=x.byCty.filter(o=>o.ns).sort((a,b)=>b.avg-a.avg); if(!a.length) return placeholderOpt('Chưa có phiếu đã chốt điểm');
-    const mn=Math.floor(Math.min(...a.map(o=>o.avg),SL.h2)/5)*5-5;
+    const mn=Math.floor(Math.min(...a.map(o=>o.avg),SL.h1)/5)*5-5;
     return {tooltip:{trigger:'axis',axisPointer:{type:'shadow'},formatter:ps=>{const o=a[ps[0].dataIndex]; return `<b>${o.key}</b><br>Tỷ lệ đáp ứng BQ: <b>${p1(o.avg)}</b><br>${n0(o.ns)} phiếu có điểm${o.ns<MIN_N?' (mẫu nhỏ)':''}<br>Dưới chuẩn: ${n0(o.duoi)} · Đạt trở lên: ${n0(o.dat)}`;}},
       xAxis:axV({min:mn,axisLabel:{formatter:'{value}%',color:C.text2,fontSize:11}}),yAxis:axC(a.map(o=>o.key),{inverse:true,splitLine:{show:true,lineStyle:{color:C.grid}}}),grid:{left:8,right:60,top:24,bottom:8,containLabel:true},
       series:[{type:'scatter',symbolSize:12,data:a.map(o=>({value:+o.avg.toFixed(1),itemStyle:{color:o.ns<MIN_N?C.gray:C.blue,borderColor:'#fff',borderWidth:2}})),
         label:{show:true,position:'right',distance:8,fontSize:11,color:C.text2,formatter:p=>p1(p.value)},
-        markLine:{symbol:'none',silent:true,lineStyle:{color:C.text,width:1,type:'solid'},label:{formatter:`Chuẩn ${SL.h2}%`,position:'end',color:C.text,fontSize:11},data:[{xAxis:SL.h2}]}}]}; }},
+        markLine:{symbol:'none',silent:true,lineStyle:{color:C.text,width:1,type:'solid'},label:{formatter:'Điểm chuẩn 100%',position:'end',color:C.text,fontSize:11},data:[{xAxis:100}]}}]}; }},
  {id:'c11', tab:'t3', no:10, size:'h400', q:'Nhân sự dưới chuẩn tập trung ở khối nào?', click:p=>toggleFilter('khoi',p.name),
   title:x=>{ const a=x.byKhoi.filter(o=>o.ns>=MIN_N).sort((a,b)=>b.pctDuoi-a.pctDuoi); return a.length&&a[0].duoi?`${a[0].key}: ${p1(a[0].pctDuoi)} nhân sự dưới chuẩn, cao nhất các khối`:'Cơ cấu xếp loại theo khối'; },
   opt:x=>{ const a=x.byKhoi.filter(o=>o.ns).sort((a,b)=>b.pctDuoi-a.pctDuoi||b.ns-a.ns); if(!a.length) return placeholderOpt('Chưa có phiếu đã chốt điểm');
-    const cnt=k=>[0,1,2,3].map(i=>x.S.filter(r=>r.khoi===k&&xepLoai(r.tl)===i).length);
+    const cnt=k=>[0,1,2].map(i=>x.S.filter(r=>r.khoi===k&&xepLoai(r.tl)===i).length);
     const M=new Map(a.map(o=>[o.key,cnt(o.key)]));
     const series=stackRadius(XL.map((nm,i)=>({name:nm,type:'bar',stack:'s',barMaxWidth:20,itemStyle:{color:XL_COL[i],borderColor:'#fff',borderWidth:1},
       data:a.map(o=>({value:M.get(o.key)[i]/o.ns*100,raw:M.get(o.key)[i],n:o.ns}))})),true);
@@ -694,7 +692,7 @@ const CHARTS = [
     const data=[...groupBy(x.S,r=>r.cty+'|'+r.khoi)].map(([k,a])=>{const [c,kh]=k.split('|'); return {value:[khs.indexOf(kh),ctys.indexOf(c),+mean(a.map(r=>r.tl)).toFixed(1),a.length],cty:c,khoi:kh};});
     return {tooltip:{formatter:p=>`<b>${p.data.cty} × ${esc(p.data.khoi)}</b><br>Tỷ lệ đáp ứng BQ: <b>${p1(p.value[2])}</b><br>${n0(p.value[3])} phiếu có điểm${p.value[3]<MIN_N?' (mẫu nhỏ)':''}`},
       grid:{left:8,right:16,top:8,bottom:56,containLabel:true},xAxis:axC(khs,{splitArea:{show:false},axisLabel:{color:C.text2,fontSize:11,interval:0,rotate:30}}),yAxis:axC(ctys),
-      visualMap:{type:'continuous',min:SL.h2-15,max:SL.h2+15,dimension:2,calculable:false,orient:'horizontal',left:'center',bottom:0,itemWidth:10,itemHeight:180,text:[`+15 điểm %`,`−15 điểm %`],textStyle:{color:C.text2,fontSize:10},
+      visualMap:{type:'continuous',min:85,max:115,dimension:2,calculable:false,orient:'horizontal',left:'center',bottom:0,itemWidth:10,itemHeight:180,text:[`+15 điểm %`,`−15 điểm %`],textStyle:{color:C.text2,fontSize:10},
         inRange:{color:['#dc3c3d','#f2a3a3','#efefef','#84b9f3','#1757ac']}},
       series:[{type:'heatmap',data,itemStyle:{borderColor:'#fff',borderWidth:2,borderRadius:3},label:{show:true,fontSize:10,color:C.text,formatter:p=>n0(p.value[2])}}]}; }},
  {id:'c13', tab:'t3', no:12, size:'h460', q:'Ai vượt hoặc hụt điểm chuẩn rõ rệt?',
@@ -818,7 +816,7 @@ function computeDQ(){
   add('noscore','Đã chốt nhưng không đọc được điểm','red',R.filter(r=>r.chot&&r.tl==null),'');
   const kc=groupBy(R,r=>r.khoi); add('khoi','Khối ít phiếu (< 5), cần xác nhận danh mục khối','amber',R.filter(r=>kc.get(r.khoi).length<5),[...kc].filter(([,a])=>a.length<5).map(([k])=>k).join(', '));
   add('crit','Số tiêu chí đọc được khác cột "Số tiêu chí"','amber',R.filter(r=>r.stc!=null&&r.stc!==r.nCrit),'');
-  add('vuot',`Điểm đạt ≥ ${SL.h3}% điểm chuẩn (cần xác nhận)`,'blue',R.filter(r=>r.tl!=null&&r.tl>=SL.h3),'Không phải lỗi, nhưng nên rà soát');
+  add('vuot','Điểm đạt ≥ 110% điểm chuẩn (cao bất thường, cần xác nhận)','blue',R.filter(r=>r.tl!=null&&r.tl>=110),'Không phải lỗi, nhưng nên rà soát');
   return list;
 }
 function renderDQ(){
@@ -835,7 +833,7 @@ function methodItems(){
     `<b>% Hoàn thành</b> = số phiếu trạng thái "Hoàn thành" (đã chốt) / tổng số phiếu.`,
     `<b>Quá hạn</b> = phiếu chưa chốt có <b>Hạn đánh giá của chính phiếu đó</b> trước ngày dữ liệu (${fmtD(fromKey(SL.ref))}). <b>Số ngày trễ</b> = ngày dữ liệu − Hạn đánh giá. Cách tính này trùng khớp với trạng thái "Quá hạn" do hệ thống ghi nhận. <b>Sắp đến hạn</b> = chưa chốt và còn ≤ 7 ngày đến Hạn đánh giá.`,
     `<b>Tỷ lệ đáp ứng</b> = Điểm đạt / Điểm chuẩn × 100, đọc từ cột "Kết quả đánh giá" (ví dụ "92.6/117"), chỉ tính cho phiếu đã chốt. Điểm chuẩn là mẫu số do hệ thống tính theo vị trí, nên tỷ lệ có thể vượt 100%.`,
-    `<b>Xếp loại:</b> Dưới chuẩn < ${SL.h1}% · Tiệm cận ${SL.h1}–<${SL.h2}% · Đạt chuẩn ${SL.h2}–<${SL.h3}% · Vượt chuẩn ≥ ${SL.h3}%. Điều chỉnh được bằng thanh trượt.`,
+    `<b>Xếp loại:</b> Dưới chuẩn < ${SL.h1}% · Đạt chuẩn ${SL.h1}–<${SL.h2}% · Vượt chuẩn ≥ ${SL.h2}%. Điều chỉnh được bằng thanh trượt. Đường kẻ dọc/ngang trên biểu đồ là điểm chuẩn 100% (điểm đạt = điểm chuẩn).`,
     `<b>Nhóm năng lực</b> lấy từ tiền tố tên tiêu chí: CH = Cốt lõi, BT = Bổ trợ, CM = Chuyên môn, QL = Quản lý. Điểm yêu cầu là mức kỳ vọng của vị trí, không phải điểm thực tế.`,
     `<b>Giới hạn:</b> File không có điểm thực tế từng tiêu chí và không có điểm riêng của nhân viên / quản lý (chỉ có tỷ trọng). Vì vậy chưa phân tích được khoảng cách theo từng tiêu chí và độ lệch tự đánh giá – quản lý đánh giá.`,
     `<b>Bỏ qua:</b> các cột trống hoàn toàn (Ngày bắt đầu, Ngày kết thúc, Nhận xét chung, Số nhân sự được chốt, Đồng nghiệp đánh giá) và cột Tháng/Quý (luôn bằng 0 với kỳ nửa năm).`,
@@ -870,7 +868,7 @@ async function captureAll(){
 function kpiRows(){ const x=ctx; return [
   ['Tổng số phiếu', x.n, 'n'], ['Số phiếu hoàn thành (đã chốt)', x.done, 'n'], ['% Hoàn thành', x.pct/100, 'p'], ['Đang thực hiện', x.doing, 'n'], ['Quá hạn (hệ thống)', x.over, 'n'],
   ['Quá Hạn đánh giá (chưa chốt)', x.late, 'n'], ['Số ngày trễ trung bình', x.treTB==null?null:+x.treTB.toFixed(1), 'n'], ['Số ngày trễ lâu nhất', x.treMax, 'n'], ['Sắp đến hạn (≤ 7 ngày)', x.sapHan, 'n'], ['Số phiếu có điểm', x.S.length, 'n'], ['Tỷ lệ đáp ứng bình quân', x.avg==null?null:x.avg/100, 'p'],
-  [`% Đạt chuẩn trở lên (≥${SL.h2}%)`, x.pctDat==null?null:x.pctDat/100, 'p'], [`Dưới chuẩn (<${SL.h1}%)`, x.xl[0], 'n'], [`Tiệm cận chuẩn`, x.xl[1], 'n'], ['Đạt chuẩn', x.xl[2], 'n'], [`Vượt chuẩn (≥${SL.h3}%)`, x.xl[3], 'n']]; }
+  [`% Đạt chuẩn trở lên (≥${SL.h1}%)`, x.pctDat==null?null:x.pctDat/100, 'p'], [`Dưới chuẩn (<${SL.h1}%)`, x.xl[0], 'n'], [`Đạt chuẩn (${SL.h1}–<${SL.h2}%)`, x.xl[1], 'n'], [`Vượt chuẩn (≥${SL.h2}%)`, x.xl[2], 'n']]; }
 
 async function exportDocx(){
   if(!window.docx){ toast('Không tải được thư viện xuất Word (cần kết nối Internet).'); return; }
@@ -986,7 +984,7 @@ function loadData(rows, fileName){
   for(const r of p.recs){ const hk=r.han?dayKey(r.han):null; r.treHan=(!r.chot&&hk!=null&&hk<DATA.refKey)?DATA.refKey-hk:0; r.conHan=(!r.chot&&hk!=null&&hk>=DATA.refKey)?hk-DATA.refKey:null; }
   DATA.dq=computeDQ();
   document.getElementById('meta').innerHTML=`Kỳ: <b>${esc(DATA.ky)}</b> · Ngày dữ liệu: <b>${DATA.ngayDL}</b> · ${n0(p.recs.length)} phiếu${p.dups.length?` (đã loại ${n0(p.dups.length)} phiếu trùng)`:''} · Nguồn: ${esc(fileName)}`;
-  FILTERS.forEach(f=>F[f.key].clear()); SL.h1=90; SL.h2=100; SL.h3=110;
+  FILTERS.forEach(f=>F[f.key].clear()); SL.h1=80; SL.h2=100;
   buildFilters(); setupSliders(); update(); return true;
 }
 document.getElementById('btnLoad').onclick=()=>document.getElementById('fileIn').click();
